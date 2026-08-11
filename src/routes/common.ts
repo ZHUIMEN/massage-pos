@@ -74,7 +74,7 @@ export const base = new Elysia({ name: 'base' })
 /** 需要登录的路由用它派生 currentUser。 */
 export const authed = new Elysia({ name: 'authed' })
   .use(base)
-  .derive({ as: 'scoped' }, async ({ jwt, headers }) => {
+  .derive({ as: 'global' }, async ({ jwt, headers }) => {
     const raw = headers.authorization
     const token = raw?.startsWith('Bearer ') ? raw.slice(7) : null
     if (!token) throw new BizError('UNAUTHORIZED', '请先登录')
