@@ -3,6 +3,8 @@ import type { Database } from 'bun:sqlite'
 import { BizError } from '@/lib/errors'
 import { genRechargeNo } from '@/lib/no-gen'
 import { nowTs, todayRange } from '@/lib/date'
+import { assertCancellable } from '@/lib/cancel-guard'
+import { formatYuan } from '@/lib/money'
 import { getMemberById } from '@/services/member.service'
 import { getRechargePlan } from '@/services/service.service'
 import { RECHARGE_PAY_METHODS, type RechargePayMethod, type RecordStatus } from '@/shared/types'
@@ -233,4 +235,74 @@ export function listRecharges(
     .map(mapRecharge)
 
   return { items, total, page, pageSize }
+}
+
+/**
+ * 撤销当日充值。退回到账总额（含赠送），累计实付只回滚实付部分——
+ * 与 createRecharge 的拆分互为镜像。
+ * 余额不足退回则拒绝：例如充 500 送 80 后已消费 200，退回 580 会使余额为负。
+ */
+export function cancelRecharge(db: Database, rechargeId: number, operatorId: number): void {
+  const row = db
+    .query<
+      {
+        id: number
+        member_id: number
+        pay_cents: number
+        total_cents: number
+        status: string
+        created_at: number
+      },
+      [number]
+    >(`SELECT id, member_id, pay_cents, total_cents, status, created_at FROM recharges WHERE id = ?`)
+    .get(rechargeId)
+  if (!row) throw new BizError('RECHARGE_NOT_FOUND', '充值记录不存在')
+  assertCancellable(row)
+
+  const ts = nowTs()
+
+  db.transaction(() => {
+    // 余额读写必须在同一事务内：条件 UPDATE 是余额的唯一真源，
+    // 余额不足时零行返回，绝不可能扣成负数；before 由返回的 after 反推。
+    const updated = db
+      .query<{ balance_cents: number }, [number, number, number, number, number]>(
+        `UPDATE members
+            SET balance_cents = balance_cents - ?,
+                total_recharge_cents = total_recharge_cents - ?,
+                updated_at = ?
+          WHERE id = ? AND balance_cents >= ?
+          RETURNING balance_cents`
+      )
+      .get(row.total_cents, row.pay_cents, ts, row.member_id, row.total_cents)
+
+    if (!updated) {
+      // 零行有两种成因：会员行真的没了，或余额已不够退回
+      const cur = db
+        .query<{ b: number }, [number]>(`SELECT balance_cents b FROM members WHERE id = ?`)
+        .get(row.member_id)
+      if (!cur) throw new BizError('MEMBER_NOT_FOUND', '会员不存在')
+      throw new BizError(
+        'CANCEL_BALANCE_NOT_ENOUGH',
+        `该会员余额不足，无法撤销此笔充值（需退回 ¥${formatYuan(row.total_cents)}，当前余额 ¥${formatYuan(cur.b)}）`
+      )
+    }
+
+    const afterCents = updated.balance_cents
+    const beforeCents = afterCents + row.total_cents
+
+    // 原记录只标状态，永不物理删除，账目可追溯
+    db.run(`UPDATE recharges SET status = 'cancelled', cancelled_at = ?, cancelled_by = ? WHERE id = ?`, [
+      ts, operatorId, rechargeId,
+    ])
+
+    db.run(
+      `INSERT INTO balance_logs (member_id, type, change_cents, before_cents, after_cents,
+         related_type, related_id, remark, operator_id, created_at)
+       VALUES (?, 'recharge_cancel', ?, ?, ?, 'recharge', ?, ?, ?, ?)`,
+      [
+        row.member_id, -row.total_cents, beforeCents, afterCents,
+        rechargeId, '撤销充值', operatorId, ts,
+      ]
+    )
+  }).immediate()
 }

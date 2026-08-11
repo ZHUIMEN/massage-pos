@@ -3,6 +3,7 @@ import type { Database } from 'bun:sqlite'
 import { BizError } from '@/lib/errors'
 import { genOrderNo } from '@/lib/no-gen'
 import { nowTs } from '@/lib/date'
+import { assertCancellable } from '@/lib/cancel-guard'
 import { formatYuan } from '@/lib/money'
 import { getMemberById } from '@/services/member.service'
 import { getEnabledService } from '@/services/service.service'
@@ -321,6 +322,89 @@ export function listOrders(
     page,
     pageSize,
   }
+}
+
+/**
+ * 撤销当日订单。三种单子回滚方式不同：
+ * - 划卡单：退回实收到余额 + 回滚消费统计 + 写 order_cancel 流水
+ * - 会员付现单：仅回滚消费统计，余额没动过因而不能写流水（否则污染流水链）
+ * - 散客单：仅标记 cancelled
+ * 抹零单退回的是实收 pay_cents，不是原价。
+ * 会员已被软删除时仍照常回补余额，账目优先于会员状态，故 UPDATE 不过滤 deleted_at。
+ */
+export function cancelOrder(db: Database, orderId: number, operatorId: number): void {
+  const row = db
+    .query<
+      {
+        id: number
+        member_id: number | null
+        pay_cents: number
+        pay_method: string
+        status: string
+        created_at: number
+      },
+      [number]
+    >(`SELECT id, member_id, pay_cents, pay_method, status, created_at FROM orders WHERE id = ?`)
+    .get(orderId)
+  if (!row) throw new BizError('ORDER_NOT_FOUND', '订单不存在')
+  assertCancellable(row)
+
+  const ts = nowTs()
+  const usedBalance = row.pay_method === '余额'
+  const memberId = row.member_id
+
+  db.transaction(() => {
+    if (memberId !== null) {
+      if (usedBalance) {
+        // 余额读写必须在同一事务内：UPDATE 是余额的唯一真源，before 由返回的 after 反推
+        const updated = db
+          .query<{ balance_cents: number }, [number, number, number, number]>(
+            `UPDATE members
+                SET balance_cents = balance_cents + ?,
+                    total_consume_cents = total_consume_cents - ?,
+                    consume_count = consume_count - 1,
+                    updated_at = ?
+              WHERE id = ?
+              RETURNING balance_cents`
+          )
+          .get(row.pay_cents, row.pay_cents, ts, memberId)
+
+        if (!updated) throw new BizError('MEMBER_NOT_FOUND', '会员不存在')
+
+        const afterCents = updated.balance_cents
+        const beforeCents = afterCents - row.pay_cents
+
+        db.run(
+          `INSERT INTO balance_logs (member_id, type, change_cents, before_cents, after_cents,
+             related_type, related_id, remark, operator_id, created_at)
+           VALUES (?, 'order_cancel', ?, ?, ?, 'order', ?, ?, ?, ?)`,
+          [
+            memberId, row.pay_cents, beforeCents, afterCents,
+            orderId, '撤销消费', operatorId, ts,
+          ]
+        )
+      } else {
+        // 会员付现：只回滚消费统计，余额未动因而无流水
+        const updated = db
+          .query<{ id: number }, [number, number, number]>(
+            `UPDATE members
+                SET total_consume_cents = total_consume_cents - ?,
+                    consume_count = consume_count - 1,
+                    updated_at = ?
+              WHERE id = ?
+              RETURNING id`
+          )
+          .get(row.pay_cents, ts, memberId)
+
+        if (!updated) throw new BizError('MEMBER_NOT_FOUND', '会员不存在')
+      }
+    }
+
+    // 明细保留供追溯，原单只标状态
+    db.run(`UPDATE orders SET status = 'cancelled', cancelled_at = ?, cancelled_by = ? WHERE id = ?`, [
+      ts, operatorId, orderId,
+    ])
+  }).immediate()
 }
 
 export function getOrderDetail(db: Database, id: number): OrderRecord {
