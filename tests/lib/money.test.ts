@@ -41,8 +41,10 @@ describe('centsToYuan', () => {
   })
 
   test('往返转换无损', () => {
-    for (const y of [0.01, 0.1, 1.005, 8.165, 168.7, 99.99, 1000]) {
-      expect(centsToYuan(yuanToCents(y))).toBeCloseTo(Math.round(y * 100) / 100, 10)
+    // JS Math.round(1.005 * 100) is not decimal half-up.
+    const cases = [[0.01, 0.01], [0.1, 0.1], [1.005, 1.01], [8.165, 8.17], [168.7, 168.7], [99.99, 99.99], [1000, 1000]] as const
+    for (const [yuan, expected] of cases) {
+      expect(centsToYuan(yuanToCents(yuan))).toBeCloseTo(expected, 10)
     }
   })
 })
