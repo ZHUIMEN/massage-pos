@@ -262,6 +262,16 @@ export function cancelRecharge(db: Database, rechargeId: number, operatorId: num
   const ts = nowTs()
 
   db.transaction(() => {
+    // 状态流转必须是事务内的第一步：带 status 守卫的 UPDATE 才是撤销权的唯一真源。
+    // 并发下只有一路能改到行，落败的一路在动余额之前就抛错回滚。
+    // 原记录只标状态，永不物理删除，账目可追溯。
+    const marked = db.run(
+      `UPDATE recharges SET status = 'cancelled', cancelled_at = ?, cancelled_by = ?
+        WHERE id = ? AND status = 'completed'`,
+      [ts, operatorId, rechargeId]
+    )
+    if (marked.changes !== 1) throw new BizError('ALREADY_CANCELLED', '该记录已撤销')
+
     // 余额读写必须在同一事务内：条件 UPDATE 是余额的唯一真源，
     // 余额不足时零行返回，绝不可能扣成负数；before 由返回的 after 反推。
     const updated = db
@@ -289,11 +299,6 @@ export function cancelRecharge(db: Database, rechargeId: number, operatorId: num
 
     const afterCents = updated.balance_cents
     const beforeCents = afterCents + row.total_cents
-
-    // 原记录只标状态，永不物理删除，账目可追溯
-    db.run(`UPDATE recharges SET status = 'cancelled', cancelled_at = ?, cancelled_by = ? WHERE id = ?`, [
-      ts, operatorId, rechargeId,
-    ])
 
     db.run(
       `INSERT INTO balance_logs (member_id, type, change_cents, before_cents, after_cents,

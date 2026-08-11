@@ -354,6 +354,16 @@ export function cancelOrder(db: Database, orderId: number, operatorId: number): 
   const memberId = row.member_id
 
   db.transaction(() => {
+    // 状态流转必须是事务内的第一步：带 status 守卫的 UPDATE 才是撤销权的唯一真源。
+    // 并发下只有一路能改到行，落败的一路在动余额之前就抛错回滚。
+    // 明细保留供追溯，原单只标状态。
+    const marked = db.run(
+      `UPDATE orders SET status = 'cancelled', cancelled_at = ?, cancelled_by = ?
+        WHERE id = ? AND status = 'completed'`,
+      [ts, operatorId, orderId]
+    )
+    if (marked.changes !== 1) throw new BizError('ALREADY_CANCELLED', '该记录已撤销')
+
     if (memberId !== null) {
       if (usedBalance) {
         // 余额读写必须在同一事务内：UPDATE 是余额的唯一真源，before 由返回的 after 反推
@@ -399,11 +409,6 @@ export function cancelOrder(db: Database, orderId: number, operatorId: number): 
         if (!updated) throw new BizError('MEMBER_NOT_FOUND', '会员不存在')
       }
     }
-
-    // 明细保留供追溯，原单只标状态
-    db.run(`UPDATE orders SET status = 'cancelled', cancelled_at = ?, cancelled_by = ? WHERE id = ?`, [
-      ts, operatorId, orderId,
-    ])
   }).immediate()
 }
 

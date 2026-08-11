@@ -275,6 +275,107 @@ describe('cancelOrder 边界', () => {
   })
 })
 
+describe('撤销事务内状态守卫', () => {
+  test('并发重复撤销充值：状态声明失败则整笔回滚，不重复扣款', async () => {
+    const { db, adminId, plan500 } = await makeFixture()
+    // 余额留足两次退回的量，让「状态」成为唯一防线：
+    // 若守卫失效，580 会被扣两次而不会被 balance_cents >= ? 顺手挡住。
+    const memberId = makeMember(db, { balanceCents: 100000 })
+    const r = createRecharge(db, { memberId, planId: plan500, payMethod: '现金' }, adminId)
+    expect(balanceOf(db, memberId)).toBe(158000)
+
+    // 事务外的 assertCancellable 会先拦下已撤销的单，要触发事务内守卫，
+    // 必须模拟「前置校验通过之后、本事务开启之前另一路撤销已提交」的时序。
+    let injected = false
+    const proxy = new Proxy(db, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver)
+        if (prop === 'transaction' && typeof value === 'function') {
+          return (...args: unknown[]) => {
+            if (!injected) {
+              injected = true
+              cancelRecharge(target, r.id, adminId) // 另一路先提交
+            }
+            return (value as any).apply(target, args)
+          }
+        }
+        return typeof value === 'function' ? (value as any).bind(target) : value
+      },
+    })
+
+    expect(() => cancelRecharge(proxy as any, r.id, adminId)).toThrow('该记录已撤销')
+    expect(injected).toBe(true)
+
+    // 只退回一次：余额、累计实付、流水都停在首次撤销后的状态
+    expect(balanceOf(db, memberId)).toBe(100000)
+    const m = db
+      .query<{ t: number; tc: number; cc: number }, [number]>(
+        `SELECT total_recharge_cents t, total_consume_cents tc, consume_count cc FROM members WHERE id = ?`
+      )
+      .get(memberId)!
+    expect(m.t).toBe(0)
+    expect(m.t).toBeGreaterThanOrEqual(0)
+    expect(m.tc).toBeGreaterThanOrEqual(0)
+    expect(m.cc).toBeGreaterThanOrEqual(0)
+    expect(
+      db
+        .query<{ c: number }, []>(`SELECT COUNT(*) c FROM balance_logs WHERE type = 'recharge_cancel'`)
+        .get()?.c
+    ).toBe(1)
+    db.close()
+  })
+
+  test('并发重复撤销订单：状态声明失败则整笔回滚，不重复退款', async () => {
+    const { db, adminId, svcFull } = await makeFixture()
+    const memberId = makeMember(db, { balanceCents: 50000 })
+    const o = createOrder(
+      db,
+      { memberId, items: [{ serviceId: svcFull, quantity: 1 }], payMethod: '余额' },
+      adminId
+    )
+    expect(balanceOf(db, memberId)).toBe(37200)
+
+    let injected = false
+    const proxy = new Proxy(db, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver)
+        if (prop === 'transaction' && typeof value === 'function') {
+          return (...args: unknown[]) => {
+            if (!injected) {
+              injected = true
+              cancelOrder(target, o.id, adminId) // 另一路先提交
+            }
+            return (value as any).apply(target, args)
+          }
+        }
+        return typeof value === 'function' ? (value as any).bind(target) : value
+      },
+    })
+
+    expect(() => cancelOrder(proxy as any, o.id, adminId)).toThrow('该记录已撤销')
+    expect(injected).toBe(true)
+
+    // 退款只发生一次：余额停在首次撤销后的 500 元，统计不能被扣成负数
+    expect(balanceOf(db, memberId)).toBe(50000)
+    const m = db
+      .query<{ total_consume_cents: number; consume_count: number }, [number]>(
+        `SELECT total_consume_cents, consume_count FROM members WHERE id = ?`
+      )
+      .get(memberId)!
+    expect(m.total_consume_cents).toBe(0)
+    expect(m.consume_count).toBe(0)
+    expect(m.total_consume_cents).toBeGreaterThanOrEqual(0)
+    expect(m.consume_count).toBeGreaterThanOrEqual(0)
+    expect(
+      db.query<{ c: number }, []>(`SELECT COUNT(*) c FROM balance_logs WHERE type = 'order_cancel'`).get()?.c
+    ).toBe(1)
+    expect(
+      db.query<{ status: string }, [number]>(`SELECT status FROM orders WHERE id = ?`).get(o.id)?.status
+    ).toBe('cancelled')
+    db.close()
+  })
+})
+
 describe('撤销后统计不计入', () => {
   test('撤销的充值与订单不进营收', async () => {
     const { db, adminId, plan500, svcFoot } = await makeFixture()
