@@ -37,7 +37,7 @@ export function DateRangePicker({
         近 30 天
       </Button>
       <Button variant="ghost" size="sm" onClick={() => onChange('', '')}>
-        清空
+        全部
       </Button>
     </div>
   )
