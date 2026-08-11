@@ -47,7 +47,8 @@ export function createRecharge(
     throw new BizError('INVALID_PAY_METHOD', '支付方式不合法')
   }
 
-  const member = getMemberById(db, input.memberId)
+  // 前置校验，快速失败；事务内的 UPDATE 守卫才是最终判定
+  getMemberById(db, input.memberId)
 
   let payCents: number
   let giftCents: number
@@ -70,18 +71,27 @@ export function createRecharge(
   }
 
   const totalCents = payCents + giftCents
-  const beforeCents = member.balanceCents
-  const afterCents = beforeCents + totalCents
   const rechargeNo = genRechargeNo(nextRechargeSeq(db))
   const ts = nowTs()
 
   return db.transaction(() => {
-    db.run(
-      `UPDATE members SET balance_cents = balance_cents + ?,
-         total_recharge_cents = total_recharge_cents + ?, updated_at = ?
-       WHERE id = ? AND deleted_at IS NULL`,
-      [totalCents, payCents, ts, input.memberId]
-    )
+    // 余额读写必须在同一事务内：UPDATE 是余额的唯一真源，
+    // before 由 SQLite 返回的 after 反推，避免事务外的过期读。
+    const updated = db
+      .query<{ balance_cents: number }, [number, number, number, number]>(
+        `UPDATE members
+            SET balance_cents = balance_cents + ?,
+                total_recharge_cents = total_recharge_cents + ?,
+                updated_at = ?
+          WHERE id = ? AND deleted_at IS NULL
+          RETURNING balance_cents`
+      )
+      .get(totalCents, payCents, ts, input.memberId)
+
+    if (!updated) throw new BizError('MEMBER_NOT_FOUND', '会员不存在')
+
+    const afterCents = updated.balance_cents
+    const beforeCents = afterCents - totalCents
 
     const rechargeId = Number(
       db.run(

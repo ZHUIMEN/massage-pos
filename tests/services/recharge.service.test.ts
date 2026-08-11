@@ -157,6 +157,75 @@ describe('createRecharge 前置校验', () => {
   })
 })
 
+describe('createRecharge 事务内余额守卫', () => {
+  test('并发软删：UPDATE 匹配零行时整笔回滚，不留幽灵充值', async () => {
+    const { db, adminId, plan500 } = await makeFixture()
+    const memberId = makeMember(db, { balanceCents: 10000 })
+
+    // getMemberById 已在事务外拦下「已删除」，所以要触发事务内的 UPDATE 守卫，
+    // 必须模拟「前置校验通过之后、UPDATE 之前会员被软删」的并发时序。
+    // 这里在 UPDATE members 语句真正准备执行的那一刻插入软删。
+    let injected = false
+    const proxy = new Proxy(db, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver)
+        // 同时挂 query 与 run：不管实现用哪个方法发 UPDATE，时序都能被注入
+        if ((prop === 'query' || prop === 'run') && typeof value === 'function') {
+          return (sql: string, ...rest: unknown[]) => {
+            if (!injected && typeof sql === 'string' && sql.includes('UPDATE members')) {
+              injected = true
+              target.run(`UPDATE members SET deleted_at = unixepoch() WHERE id = ?`, [memberId])
+            }
+            return (value as any).call(target, sql, ...rest)
+          }
+        }
+        return typeof value === 'function' ? (value as any).bind(target) : value
+      },
+    })
+
+    expect(() =>
+      createRecharge(proxy as any, { memberId, planId: plan500, payMethod: '现金' }, adminId)
+    ).toThrow('会员不存在')
+    expect(injected).toBe(true)
+
+    // 钱没进账，就绝不能留下充值记录或流水
+    expect(db.query<{ c: number }, []>(`SELECT COUNT(*) c FROM recharges`).get()?.c).toBe(0)
+    expect(db.query<{ c: number }, []>(`SELECT COUNT(*) c FROM balance_logs`).get()?.c).toBe(0)
+    expect(balanceOf(db, memberId)).toBe(10000)
+    db.close()
+  })
+})
+
+describe('余额流水链', () => {
+  test('两次充值后：末条 after_cents 等于会员当前余额，且逐条 before + change = after', async () => {
+    const { db, adminId, plan500 } = await makeFixture()
+    const memberId = makeMember(db, { balanceCents: 3000 })
+
+    createRecharge(db, { memberId, planId: plan500, payMethod: '现金' }, adminId)
+    const second = createRecharge(db, { memberId, customAmountCents: 12000, payMethod: '微信' }, adminId)
+
+    const logs = db
+      .query<{ before_cents: number; change_cents: number; after_cents: number }, [number]>(
+        `SELECT before_cents, change_cents, after_cents FROM balance_logs
+          WHERE member_id = ? ORDER BY id ASC`
+      )
+      .all(memberId)
+
+    expect(logs).toHaveLength(2)
+    for (const log of logs) {
+      expect(log.before_cents + log.change_cents).toBe(log.after_cents)
+    }
+    // 链条相接：上一条的 after 就是下一条的 before
+    expect(logs[1]!.before_cents).toBe(logs[0]!.after_cents)
+
+    const current = balanceOf(db, memberId)
+    expect(logs[1]!.after_cents).toBe(current)
+    expect(current).toBe(3000 + 58000 + 12000)
+    expect(second.balanceAfterCents).toBe(current)
+    db.close()
+  })
+})
+
 describe('listRecharges', () => {
   test('按会员筛选并倒序', async () => {
     const { db, adminId, plan500 } = await makeFixture()
