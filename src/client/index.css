@@ -1,0 +1,15 @@
+/* src/client/index.css */
+@import 'tailwindcss';
+
+@layer base {
+  html {
+    font-family: system-ui, -apple-system, 'Microsoft YaHei', sans-serif;
+  }
+  body {
+    @apply bg-slate-50 text-slate-900;
+  }
+  /* 收银台需要频繁点击,按钮统一给足点击区域 */
+  button {
+    @apply cursor-pointer;
+  }
+}
