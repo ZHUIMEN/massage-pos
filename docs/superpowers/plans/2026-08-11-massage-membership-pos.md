@@ -4818,8 +4818,13 @@ export const dateQuery = {
  */
 export const base = new Elysia({ name: 'base' })
   .use(jwt({ name: 'jwt', secret: JWT_SECRET, exp: JWT_EXP }))
-  .decorate('db', getDb())
-  .onError(({ code, error, set }) => {
+  // derive 而非 decorate：decorate 在模块导入时就求值 getDb()，
+  // 而单例要等 server.ts / 测试工厂调用 setDb 才有值，会在 import 阶段抛错
+  .derive({ as: 'global' }, () => ({ db: getDb() }))
+  // as: 'global' 是必须的。真实结构是 base → authed → route → app 共三层，
+  // Elysia 的 scoped 只向上传播一层，实测 scoped 下会出三个问题：
+  // 嵌套处理器里 db 为 undefined、鉴权失败返回 500 纯文本而非 401 JSON、404 不走包装
+  .onError({ as: 'global' }, ({ code, error, set }) => {
     if (error instanceof BizError) {
       set.status = httpStatusForCode(error.code)
       return fail(error.code, error.message)
@@ -4993,7 +4998,9 @@ export const toServiceRankDto = (r: ServiceRank): ServiceRankDto => ({
 - [ ] **Step 3: 类型检查**
 
 Run: `bun run typecheck`
-Expected: 无错误。若 `.decorate('db', getDb())` 因单例未初始化而报错，把它改为 `.derive(() => ({ db: getDb() }))` 延迟到请求时取
+Expected: 无错误。
+
+两个已实测的坑，代码里已按正确写法给出：`db` 必须用 `.derive` 而非 `.decorate`（后者在 import 阶段就求值单例），且 `derive`/`onError` 必须带 `as: 'global'`（`scoped` 只向上传播一层，撑不到三层嵌套）。`adminOnly` 的 `onBeforeHandle` 里要显式判 `if (!currentUser)`，否则 strict 模式下 `currentUser.role` 会报可能为 undefined。
 
 - [ ] **Step 4: 提交**
 
