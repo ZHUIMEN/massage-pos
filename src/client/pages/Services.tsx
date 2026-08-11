@@ -90,9 +90,9 @@ export function Services() {
           </Button>
         </div>
 
-        <div className="overflow-hidden rounded-xl bg-white shadow-sm">
+        <div className="overflow-hidden rounded-xl bg-card shadow-sm">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-slate-500">
+            <thead className="bg-muted/30 text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">项目名称</th>
                 <th className="px-4 py-3 text-right">价格</th>
@@ -103,7 +103,7 @@ export function Services() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {services.map(s => (
-                <tr key={s.id} className="hover:bg-slate-50">
+                <tr key={s.id} className="hover:bg-muted/30">
                   <td className="px-4 py-3 font-medium">{s.name}</td>
                   <td className="px-4 py-3 text-right">
                     <Money value={s.price} />
@@ -111,9 +111,9 @@ export function Services() {
                   <td className="px-4 py-3">{s.durationMinutes ? `${s.durationMinutes} 分钟` : '—'}</td>
                   <td className="px-4 py-3">
                     {s.isEnabled ? (
-                      <span className="text-teal-700">已上架</span>
+                      <span className="text-primary">已上架</span>
                     ) : (
-                      <span className="text-slate-400">已下架</span>
+                      <span className="text-muted-foreground">已下架</span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -129,14 +129,14 @@ export function Services() {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-sm text-slate-400">
+        <p className="mt-2 text-sm text-muted-foreground">
           改价不影响历史订单，历史记录保存的是下单时的价格
         </p>
       </div>
 
       <div>
         <h2 className="mb-3 text-lg font-medium">充值档位</h2>
-        <div className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
+        <div className="space-y-3 rounded-xl bg-card p-4 shadow-sm">
           {drafts.map((d, i) => (
             <div key={i} className="flex items-end gap-3">
               <div className="w-32">
@@ -153,7 +153,7 @@ export function Services() {
                   onChange={v => setDrafts(prev => prev.map((x, j) => (j === i ? { ...x, gift: v } : x)))}
                 />
               </div>
-              <div className="pb-2 text-sm text-slate-500">
+              <div className="pb-2 text-sm text-muted-foreground">
                 到账 <Money value={d.pay + d.gift} className="font-medium" />
               </div>
               <Button
@@ -166,7 +166,7 @@ export function Services() {
               </Button>
             </div>
           ))}
-          <div className="flex gap-2 border-t border-slate-200 pt-3">
+          <div className="flex gap-2 border-t border-border pt-3">
             <Button variant="secondary" onClick={() => setDrafts(prev => [...prev, { pay: 0, gift: 0 }])}>
               添加档位
             </Button>
@@ -174,7 +174,7 @@ export function Services() {
               {savePlans.isPending ? '保存中…' : '保存档位'}
             </Button>
           </div>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-muted-foreground">
             保存会用当前列表整体替换旧档位。历史充值记录不受影响
           </p>
         </div>
@@ -209,7 +209,7 @@ export function Services() {
             <input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} />
             上架（收银台可选）
           </label>
-          {formError && <p className="text-sm text-rose-600">{formError}</p>}
+          {formError && <p className="text-sm text-destructive">{formError}</p>}
         </div>
       </Modal>
 

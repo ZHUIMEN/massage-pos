@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMembers } from '@/client/api/hooks'
 import { Input } from '@/client/components/Input'
 import { Money } from '@/client/components/Money'
+import { cn } from '@/client/lib/utils'
 import type { MemberDto } from '@/shared/types'
 
 /**
@@ -22,7 +23,6 @@ export function MemberSearchInput({
     return () => clearTimeout(timer)
   }, [input])
 
-  // q 为空时不发请求（pageSize 必须 ≥ 1，传 0 会被后端 422 拒掉）
   const { data, isFetching } = useMembers({ q, pageSize: 8 }, q.length > 0)
   const items = q ? (data?.items ?? []) : []
 
@@ -33,9 +33,8 @@ export function MemberSearchInput({
         placeholder="姓名 / 手机号 / 卡号"
         value={input}
         autoFocus={autoFocus}
-        onChange={e => setInput(e.target.value)}
-        onKeyDown={e => {
-          // 唯一结果时回车直接选中
+        onChange={(e) => setInput(e.target.value)}
+        onKeyDown={(e) => {
           if (e.key === 'Enter' && items.length === 1) {
             onSelect(items[0]!)
             setInput('')
@@ -43,18 +42,21 @@ export function MemberSearchInput({
         }}
       />
       {q && (
-        <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-slate-200 bg-white">
+        <div className="mt-2 max-h-72 overflow-auto rounded-lg border bg-popover shadow-md">
           {isFetching && items.length === 0 && (
-            <div className="px-3 py-3 text-sm text-slate-400">搜索中…</div>
+            <div className="px-3 py-3 text-sm text-muted-foreground">搜索中…</div>
           )}
           {!isFetching && items.length === 0 && (
-            <div className="px-3 py-3 text-sm text-slate-400">没找到会员</div>
+            <div className="px-3 py-3 text-sm text-muted-foreground">没找到会员</div>
           )}
-          {items.map(m => (
+          {items.map((m) => (
             <button
               key={m.id}
               type="button"
-              className="flex w-full items-center justify-between px-3 py-2.5 text-left hover:bg-slate-50"
+              className={cn(
+                'flex w-full items-center justify-between px-3 py-2.5 text-left',
+                'hover:bg-accent transition-colors'
+              )}
               onClick={() => {
                 onSelect(m)
                 setInput('')
@@ -62,9 +64,12 @@ export function MemberSearchInput({
             >
               <span>
                 <span className="font-medium">{m.name}</span>
-                <span className="ml-2 text-sm text-slate-500">{m.phone}</span>
+                <span className="ml-2 text-sm text-muted-foreground">{m.phone}</span>
               </span>
-              <Money value={m.balance} className={m.lowBalance ? 'text-amber-600' : 'text-teal-700'} />
+              <Money
+                value={m.balance}
+                className={cn('font-medium', m.lowBalance ? 'text-amber-600' : 'text-primary')}
+              />
             </button>
           ))}
         </div>

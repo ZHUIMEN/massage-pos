@@ -1,3 +1,6 @@
+import { Input as UIInput } from '@/client/components/ui/input'
+import { Label } from '@/client/components/ui/label'
+import { cn } from '@/client/lib/utils'
 import type { InputHTMLAttributes } from 'react'
 
 interface Props extends InputHTMLAttributes<HTMLInputElement> {
@@ -5,17 +8,17 @@ interface Props extends InputHTMLAttributes<HTMLInputElement> {
   error?: string
 }
 
-export function Input({ label, error, className = '', ...rest }: Props) {
+export function Input({ label, error, className, id, ...rest }: Props) {
+  const inputId = id || (label ? label.replace(/\s/g, '') : undefined)
   return (
-    <label className="block">
-      {label && <span className="mb-1 block text-sm text-slate-600">{label}</span>}
-      <input
-        className={`w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500 ${
-          error ? 'border-rose-400' : 'border-slate-300'
-        } ${className}`}
+    <div className="space-y-1.5">
+      {label && <Label htmlFor={inputId}>{label}</Label>}
+      <UIInput
+        id={inputId}
+        className={cn(error && 'border-destructive focus-visible:ring-destructive', className)}
         {...rest}
       />
-      {error && <span className="mt-1 block text-sm text-rose-600">{error}</span>}
-    </label>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </div>
   )
 }

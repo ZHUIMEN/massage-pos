@@ -49,7 +49,7 @@ export function RechargeRecords() {
     <div className="space-y-4">
       <h1 className="text-xl font-medium">充值记录</h1>
 
-      <div className="rounded-xl bg-white p-4 shadow-sm">
+      <div className="rounded-xl bg-card p-4 shadow-sm">
         <DateRangePicker
           from={from}
           to={to}
@@ -61,7 +61,7 @@ export function RechargeRecords() {
         />
       </div>
 
-      <div className="flex gap-6 rounded-xl bg-white px-4 py-3 text-sm shadow-sm">
+      <div className="flex gap-6 rounded-xl bg-card px-4 py-3 text-sm shadow-sm">
         <span>
           共 <span className="font-medium">{data?.total ?? 0}</span> 笔
         </span>
@@ -73,9 +73,9 @@ export function RechargeRecords() {
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-xl bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl bg-card shadow-sm">
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-slate-500">
+          <thead className="bg-muted/30 text-muted-foreground">
             <tr>
               <th className="px-4 py-3">时间</th>
               <th className="px-4 py-3">单号</th>
@@ -92,7 +92,7 @@ export function RechargeRecords() {
             {data?.items.map(r => (
               <tr
                 key={r.id}
-                className={r.status === 'cancelled' ? 'text-slate-400 line-through' : 'hover:bg-slate-50'}
+                className={r.status === 'cancelled' ? 'text-muted-foreground line-through' : 'hover:bg-muted/30'}
               >
                 <td className="px-4 py-3">{fmtTime(r.createdAt)}</td>
                 <td className="px-4 py-3">{r.rechargeNo}</td>
@@ -120,7 +120,7 @@ export function RechargeRecords() {
             ))}
           </tbody>
         </table>
-        {isLoading && <div className="py-8 text-center text-slate-400">加载中…</div>}
+        {isLoading && <div className="py-8 text-center text-muted-foreground">加载中…</div>}
         {!isLoading && !data?.items.length && <Empty text="该时间段没有充值记录" />}
       </div>
 
@@ -129,7 +129,7 @@ export function RechargeRecords() {
           <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
             上一页
           </Button>
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-muted-foreground">
             {page} / {totalPages}
           </span>
           <Button

@@ -1,8 +1,8 @@
 import { Input } from '@/client/components/Input'
 
 /**
- * 金额输入。对外始终是「元」的 number,限制两位小数。
- * 空值回调 0,避免受控组件在清空时变成 NaN。
+ * 金额输入。对外始终是「元」的 number，限制两位小数。
+ * 空值回调 0，避免受控组件在清空时变成 NaN。
  */
 export function MoneyInput({
   label,
@@ -29,7 +29,7 @@ export function MoneyInput({
       value={Number.isFinite(value) ? value : 0}
       error={error}
       autoFocus={autoFocus}
-      onChange={e => {
+      onChange={(e) => {
         const n = Number.parseFloat(e.target.value)
         onChange(Number.isFinite(n) ? Math.round(n * 100) / 100 : 0)
       }}

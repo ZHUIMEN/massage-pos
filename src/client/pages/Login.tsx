@@ -28,8 +28,8 @@ export function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-xl bg-white p-8 shadow-lg">
+    <div className="flex min-h-screen items-center justify-center bg-muted">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-xl bg-card p-8 shadow-lg">
         <h1 className="mb-6 text-center text-xl font-medium">按摩店会员收银系统</h1>
         <div className="space-y-4">
           <Input
@@ -47,7 +47,7 @@ export function Login() {
             onChange={e => setPassword(e.target.value)}
           />
         </div>
-        {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
+        {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
         <Button
           type="submit"
           size="lg"

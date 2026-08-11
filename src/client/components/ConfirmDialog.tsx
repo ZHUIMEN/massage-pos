@@ -1,5 +1,13 @@
-import { Modal } from '@/client/components/Modal'
-import { Button } from '@/client/components/Button'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/client/components/ui/alert-dialog'
 
 export function ConfirmDialog({
   open,
@@ -21,22 +29,28 @@ export function ConfirmDialog({
   loading?: boolean
 }) {
   return (
-    <Modal
-      open={open}
-      title={title}
-      onClose={onCancel}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onCancel} disabled={loading}>
-            取消
-          </Button>
-          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={loading}>
+    <AlertDialog open={open} onOpenChange={(v) => !v && onCancel()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription className="whitespace-pre-line">
+            {message}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={loading}>取消</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={(e) => {
+              e.preventDefault()
+              onConfirm()
+            }}
+            disabled={loading}
+            className={danger ? 'bg-destructive text-white hover:bg-destructive/90' : ''}
+          >
             {loading ? '处理中…' : confirmText}
-          </Button>
-        </>
-      }
-    >
-      <p className="whitespace-pre-line text-slate-700">{message}</p>
-    </Modal>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

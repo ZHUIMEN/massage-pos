@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/client/store/auth'
-import { ToastHost } from '@/client/components/Toast'
+import { Toaster } from '@/client/components/ui/sonner'
+import { cn } from '@/client/lib/utils'
 
 const NAV = [
   { to: '/checkout', label: '收银台' },
@@ -19,27 +20,43 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen">
-      <aside className="flex w-48 shrink-0 flex-col bg-slate-800 text-slate-200">
-        <div className="px-5 py-4 text-lg font-medium text-white">按摩店收银</div>
-        <NavLink to="/" end className="px-5 py-2.5 text-sm hover:bg-slate-700">
-          今日概览
-        </NavLink>
-        {NAV.filter(n => !n.adminOnly || isAdmin()).map(n => (
+      <aside className="flex w-52 shrink-0 flex-col bg-sidebar text-sidebar-foreground">
+        <div className="px-5 py-4 text-lg font-semibold text-sidebar-foreground">按摩店收银</div>
+        <nav className="flex-1 space-y-0.5 px-3">
           <NavLink
-            key={n.to}
-            to={n.to}
+            to="/"
+            end
             className={({ isActive }) =>
-              `px-5 py-2.5 text-sm hover:bg-slate-700 ${isActive ? 'bg-teal-600 text-white' : ''}`
+              cn(
+                'block rounded-md px-3 py-2 text-sm transition-colors',
+                'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                isActive && 'bg-sidebar-primary text-sidebar-primary-foreground font-medium'
+              )
             }
           >
-            {n.label}
+            今日概览
           </NavLink>
-        ))}
-        <div className="mt-auto border-t border-slate-700 px-5 py-4 text-sm">
-          <div>{user?.displayName}</div>
-          <div className="text-xs text-slate-400">{isAdmin() ? '店长' : '前台'}</div>
+          {NAV.filter((n) => !n.adminOnly || isAdmin()).map((n) => (
+            <NavLink
+              key={n.to}
+              to={n.to}
+              className={({ isActive }) =>
+                cn(
+                  'block rounded-md px-3 py-2 text-sm transition-colors',
+                  'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                  isActive && 'bg-sidebar-primary text-sidebar-primary-foreground font-medium'
+                )
+              }
+            >
+              {n.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="border-t border-sidebar-border px-5 py-4 text-sm">
+          <div className="font-medium">{user?.displayName}</div>
+          <div className="text-xs text-muted-foreground">{isAdmin() ? '店长' : '前台'}</div>
           <button
-            className="mt-2 text-xs text-slate-400 hover:text-white"
+            className="mt-2 text-xs text-muted-foreground transition-colors hover:text-sidebar-foreground"
             onClick={() => {
               logout()
               navigate('/login')
@@ -49,10 +66,10 @@ export function Layout() {
           </button>
         </div>
       </aside>
-      <main className="flex-1 overflow-auto p-6">
+      <main className="flex-1 overflow-auto bg-background p-6">
         <Outlet />
       </main>
-      <ToastHost />
+      <Toaster richColors position="top-center" />
     </div>
   )
 }

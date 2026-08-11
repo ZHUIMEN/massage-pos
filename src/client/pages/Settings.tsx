@@ -114,12 +114,12 @@ export function Settings() {
         </div>
       )}
 
-      <section className="space-y-3 rounded-xl bg-white p-5 shadow-sm">
+      <section className="space-y-3 rounded-xl bg-card p-5 shadow-sm">
         <h2 className="font-medium">修改密码</h2>
         <Input label="原密码" type="password" value={oldPw} onChange={e => setOldPw(e.target.value)} />
         <Input label="新密码（至少 6 位）" type="password" value={newPw} onChange={e => setNewPw(e.target.value)} />
         <Input label="确认新密码" type="password" value={newPw2} onChange={e => setNewPw2(e.target.value)} />
-        {pwError && <p className="text-sm text-rose-600">{pwError}</p>}
+        {pwError && <p className="text-sm text-destructive">{pwError}</p>}
         <Button onClick={submitPassword} disabled={changePassword.isPending || !oldPw || !newPw}>
           {changePassword.isPending ? '修改中…' : '修改密码'}
         </Button>
@@ -127,31 +127,31 @@ export function Settings() {
 
       {isAdmin() && (
         <>
-          <section className="space-y-3 rounded-xl bg-white p-5 shadow-sm">
+          <section className="space-y-3 rounded-xl bg-card p-5 shadow-sm">
             <h2 className="font-medium">门店信息</h2>
             <Input label="门店名称" value={storeName} onChange={e => setStoreName(e.target.value)} />
             <Input label="联系电话" value={phone} onChange={e => setPhone(e.target.value)} />
             <Input label="门店地址" value={address} onChange={e => setAddress(e.target.value)} />
             <Input label="营业时间" value={hours} onChange={e => setHours(e.target.value)} />
             <MoneyInput label="余额预警阈值" value={threshold} onChange={setThreshold} />
-            <p className="text-sm text-slate-400">会员余额低于此金额时，列表中会标为橙色</p>
+            <p className="text-sm text-muted-foreground">会员余额低于此金额时，列表中会标为橙色</p>
             <Button onClick={submitSettings} disabled={saveSettings.isPending}>
               {saveSettings.isPending ? '保存中…' : '保存设置'}
             </Button>
           </section>
 
-          <section className="space-y-3 rounded-xl bg-white p-5 shadow-sm">
+          <section className="space-y-3 rounded-xl bg-card p-5 shadow-sm">
             <h2 className="font-medium">数据备份</h2>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted-foreground">
               所有数据保存在本机单个文件里。建议定期备份并拷到 U 盘或网盘，防止电脑损坏丢失数据。
             </p>
             <Button variant="secondary" onClick={downloadBackup}>
               下载备份文件
             </Button>
 
-            <div className="border-t border-slate-200 pt-3">
-              <h3 className="mb-2 font-medium text-rose-700">恢复数据</h3>
-              <p className="mb-2 text-sm text-slate-500">
+            <div className="border-t border-border pt-3">
+              <h3 className="mb-2 font-medium text-destructive">恢复数据</h3>
+              <p className="mb-2 text-sm text-muted-foreground">
                 恢复会用备份文件覆盖当前所有数据。覆盖前系统会自动把当前数据另存一份。
               </p>
               <input

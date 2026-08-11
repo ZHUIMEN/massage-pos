@@ -25,8 +25,8 @@ export function DateRangePicker({
 }) {
   return (
     <div className="flex items-end gap-2">
-      <Input label="开始日期" type="date" value={from} onChange={e => onChange(e.target.value, to)} />
-      <Input label="结束日期" type="date" value={to} onChange={e => onChange(from, e.target.value)} />
+      <Input label="开始日期" type="date" value={from} onChange={(e) => onChange(e.target.value, to)} />
+      <Input label="结束日期" type="date" value={to} onChange={(e) => onChange(from, e.target.value)} />
       <Button variant="secondary" size="sm" onClick={() => onChange(todayYmd(), todayYmd())}>
         今天
       </Button>

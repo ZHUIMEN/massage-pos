@@ -50,7 +50,7 @@ export function OrderRecords() {
     <div className="space-y-4">
       <h1 className="text-xl font-medium">消费记录</h1>
 
-      <div className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
+      <div className="space-y-3 rounded-xl bg-card p-4 shadow-sm">
         <DateRangePicker
           from={from}
           to={to}
@@ -61,14 +61,14 @@ export function OrderRecords() {
           }}
         />
         <div className="flex items-center gap-2">
-          <span className="text-sm text-slate-600">支付方式</span>
+          <span className="text-sm text-muted-foreground">支付方式</span>
           <button
             onClick={() => {
               setMethod('')
               setPage(1)
             }}
             className={`rounded-lg border px-3 py-1 text-sm ${
-              method === '' ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-slate-300'
+              method === '' ? 'border-primary bg-accent text-primary' : 'border-border'
             }`}
           >
             全部
@@ -81,7 +81,7 @@ export function OrderRecords() {
                 setPage(1)
               }}
               className={`rounded-lg border px-3 py-1 text-sm ${
-                method === m ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-slate-300'
+                method === m ? 'border-primary bg-accent text-primary' : 'border-border'
               }`}
             >
               {m}
@@ -90,7 +90,7 @@ export function OrderRecords() {
         </div>
       </div>
 
-      <div className="flex gap-6 rounded-xl bg-white px-4 py-3 shadow-sm text-sm">
+      <div className="flex gap-6 rounded-xl bg-card px-4 py-3 shadow-sm text-sm">
         <span>
           共 <span className="font-medium">{data?.total ?? 0}</span> 笔
         </span>
@@ -99,9 +99,9 @@ export function OrderRecords() {
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-xl bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl bg-card shadow-sm">
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-slate-500">
+          <thead className="bg-muted/30 text-muted-foreground">
             <tr>
               <th className="px-4 py-3">时间</th>
               <th className="px-4 py-3">单号</th>
@@ -118,7 +118,7 @@ export function OrderRecords() {
             {data?.items.map(o => (
               <tr
                 key={o.id}
-                className={o.status === 'cancelled' ? 'text-slate-400 line-through' : 'hover:bg-slate-50'}
+                className={o.status === 'cancelled' ? 'text-muted-foreground line-through' : 'hover:bg-muted/30'}
               >
                 <td className="px-4 py-3">{fmtTime(o.createdAt)}</td>
                 <td className="px-4 py-3">{o.orderNo}</td>
@@ -145,7 +145,7 @@ export function OrderRecords() {
             ))}
           </tbody>
         </table>
-        {isLoading && <div className="py-8 text-center text-slate-400">加载中…</div>}
+        {isLoading && <div className="py-8 text-center text-muted-foreground">加载中…</div>}
         {!isLoading && !data?.items.length && <Empty text="该时间段没有消费记录" />}
       </div>
 
@@ -154,7 +154,7 @@ export function OrderRecords() {
           <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
             上一页
           </Button>
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-muted-foreground">
             {page} / {totalPages}
           </span>
           <Button

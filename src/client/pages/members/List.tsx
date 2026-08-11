@@ -59,7 +59,7 @@ export function MemberList() {
         </Button>
       </div>
 
-      <div className="flex items-end gap-3 rounded-xl bg-white p-4 shadow-sm">
+      <div className="flex items-end gap-3 rounded-xl bg-card p-4 shadow-sm">
         <Input
           label="搜索"
           placeholder="姓名 / 手机号 / 卡号"
@@ -83,9 +83,9 @@ export function MemberList() {
         </label>
       </div>
 
-      <div className="overflow-hidden rounded-xl bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl bg-card shadow-sm">
         <table className="w-full text-left">
-          <thead className="bg-slate-50 text-sm text-slate-500">
+          <thead className="bg-muted/30 text-sm text-muted-foreground">
             <tr>
               <th className="px-4 py-3">卡号</th>
               <th className="px-4 py-3">姓名</th>
@@ -98,10 +98,10 @@ export function MemberList() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {data?.items.map(m => (
-              <tr key={m.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3 text-sm text-slate-500">{m.cardNo}</td>
+              <tr key={m.id} className="hover:bg-muted/30">
+                <td className="px-4 py-3 text-sm text-muted-foreground">{m.cardNo}</td>
                 <td className="px-4 py-3">
-                  <Link to={`/members/${m.id}`} className="font-medium text-teal-700 hover:underline">
+                  <Link to={`/members/${m.id}`} className="font-medium text-primary hover:underline">
                     {m.name}
                   </Link>
                 </td>
@@ -134,7 +134,7 @@ export function MemberList() {
             ))}
           </tbody>
         </table>
-        {isLoading && <div className="py-8 text-center text-slate-400">加载中…</div>}
+        {isLoading && <div className="py-8 text-center text-muted-foreground">加载中…</div>}
         {!isLoading && !data?.items.length && <Empty text="还没有会员，点右上角新增" />}
       </div>
 
@@ -143,7 +143,7 @@ export function MemberList() {
           <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
             上一页
           </Button>
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-muted-foreground">
             {page} / {totalPages}
           </span>
           <Button

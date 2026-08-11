@@ -94,7 +94,7 @@ export function Checkout() {
       <h1 className="text-xl font-medium">收银台</h1>
 
       {result && (
-        <div className="flex items-center gap-4 rounded-lg bg-teal-50 px-4 py-3 text-teal-800">
+        <div className="flex items-center gap-4 rounded-lg bg-accent px-4 py-3 text-accent-foreground">
           <span>收银成功</span>
           <span className="text-sm">单号 {result.orderNo}</span>
           <span>
@@ -109,13 +109,13 @@ export function Checkout() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-[20rem_1fr]">
-        <div className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
+        <div className="space-y-3 rounded-xl bg-card p-4 shadow-sm">
           {member ? (
-            <div className="rounded-lg border border-teal-200 bg-teal-50 p-3">
+            <div className="rounded-lg border border-primary bg-accent p-3">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="font-medium">{member.name}</div>
-                  <div className="text-sm text-slate-500">{member.phone}</div>
+                  <div className="text-sm text-muted-foreground">{member.phone}</div>
                   <div className="mt-1 text-sm">
                     余额 <Money value={member.balance} className="font-medium" />
                   </div>
@@ -139,19 +139,19 @@ export function Checkout() {
           ) : (
             <>
               <MemberSearchInput onSelect={pickMember} autoFocus />
-              <p className="text-sm text-slate-400">不选会员即按散客消费</p>
+              <p className="text-sm text-muted-foreground">不选会员即按散客消费</p>
             </>
           )}
         </div>
 
-        <div className="rounded-xl bg-white p-4 shadow-sm">
+        <div className="rounded-xl bg-card p-4 shadow-sm">
           <ServiceGrid services={services} onPick={addToCart} />
         </div>
       </div>
 
-      <div className="rounded-xl bg-white p-4 shadow-sm">
+      <div className="rounded-xl bg-card p-4 shadow-sm">
         {cart.length === 0 ? (
-          <p className="py-4 text-center text-slate-400">点击上方项目开始收银</p>
+          <p className="py-4 text-center text-muted-foreground">点击上方项目开始收银</p>
         ) : (
           <>
             <div className="divide-y divide-slate-100">
@@ -172,9 +172,9 @@ export function Checkout() {
               ))}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-end gap-4 border-t border-slate-200 pt-4">
+            <div className="mt-4 flex flex-wrap items-end gap-4 border-t border-border pt-4">
               <div>
-                <div className="text-sm text-slate-500">原价合计</div>
+                <div className="text-sm text-muted-foreground">原价合计</div>
                 <Money value={total} className="text-lg" />
               </div>
               <div className="w-32">
@@ -192,7 +192,7 @@ export function Checkout() {
                 </div>
               )}
               <div>
-                <div className="mb-1 text-sm text-slate-600">支付方式</div>
+                <div className="mb-1 text-sm text-muted-foreground">支付方式</div>
                 <div className="flex gap-2">
                   {methods.map(m => (
                     <button
@@ -201,7 +201,7 @@ export function Checkout() {
                       disabled={m === '余额' && balanceNotEnough}
                       onClick={() => setPayMethod(m)}
                       className={`rounded-lg border px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-40 ${
-                        payMethod === m ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-slate-300'
+                        payMethod === m ? 'border-primary bg-accent text-primary' : 'border-border'
                       }`}
                     >
                       {m}

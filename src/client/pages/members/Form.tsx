@@ -85,7 +85,7 @@ export function MemberForm({
           onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
         />
         <div>
-          <span className="mb-1 block text-sm text-slate-600">性别</span>
+          <span className="mb-1 block text-sm text-muted-foreground">性别</span>
           <div className="flex gap-2">
             {GENDERS.map(g => (
               <button
@@ -93,7 +93,7 @@ export function MemberForm({
                 type="button"
                 onClick={() => setGender(g)}
                 className={`rounded-lg border px-4 py-1.5 text-sm ${
-                  gender === g ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-slate-300'
+                  gender === g ? 'border-primary bg-accent text-primary' : 'border-border'
                 }`}
               >
                 {g}
@@ -103,7 +103,7 @@ export function MemberForm({
         </div>
         <Input label="生日" type="date" value={birthday} onChange={e => setBirthday(e.target.value)} />
         <Input label="备注" value={remark} onChange={e => setRemark(e.target.value)} />
-        {error && <p className="text-sm text-rose-600">{error}</p>}
+        {error && <p className="text-sm text-destructive">{error}</p>}
       </div>
     </Modal>
   )

@@ -8,10 +8,10 @@ const fmtTime = (ts: number) => new Date(ts * 1000).toLocaleTimeString('zh-CN', 
 
 function StatCard({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
-    <div className="rounded-xl bg-white p-5 shadow-sm">
-      <div className="text-sm text-slate-500">{label}</div>
+    <div className="rounded-xl bg-card p-5 shadow-sm">
+      <div className="text-sm text-muted-foreground">{label}</div>
       <div className="mt-1 text-2xl font-medium">{children}</div>
-      {hint && <div className="mt-1 text-xs text-slate-400">{hint}</div>}
+      {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
     </div>
   )
 }
@@ -26,7 +26,7 @@ export function Dashboard() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="今日营收" hint="充值实付 + 现金类消费">
-          <Money value={stats?.revenue ?? 0} className="text-teal-700" />
+          <Money value={stats?.revenue ?? 0} className="text-primary" />
         </StatCard>
         <StatCard label="今日服务流水" hint="含划卡消费">
           <Money value={stats?.serviceFlow ?? 0} />
@@ -44,16 +44,16 @@ export function Dashboard() {
         </StatCard>
       </div>
 
-      <div className="rounded-xl bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+      <div className="rounded-xl bg-card shadow-sm">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <h2 className="font-medium">今日订单</h2>
-          <Link to="/records/orders" className="text-sm text-teal-700 hover:underline">
+          <Link to="/records/orders" className="text-sm text-primary hover:underline">
             查看全部
           </Link>
         </div>
         {orders?.items.length ? (
           <table className="w-full text-left text-sm">
-            <thead className="text-slate-500">
+            <thead className="text-muted-foreground">
               <tr>
                 <th className="px-4 py-2">时间</th>
                 <th className="px-4 py-2">客人</th>
@@ -64,7 +64,7 @@ export function Dashboard() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {orders.items.map(o => (
-                <tr key={o.id} className={o.status === 'cancelled' ? 'text-slate-400 line-through' : ''}>
+                <tr key={o.id} className={o.status === 'cancelled' ? 'text-muted-foreground line-through' : ''}>
                   <td className="px-4 py-2">{fmtTime(o.createdAt)}</td>
                   <td className="px-4 py-2">{o.memberName ?? '散客'}</td>
                   <td className="px-4 py-2">{o.items.map(i => `${i.serviceName}×${i.quantity}`).join('、')}</td>

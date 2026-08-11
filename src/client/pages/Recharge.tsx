@@ -66,7 +66,7 @@ export function Recharge() {
       <h1 className="text-xl font-medium">会员充值</h1>
 
       {result && (
-        <div className="flex items-center gap-4 rounded-lg bg-teal-50 px-4 py-3 text-teal-800">
+        <div className="flex items-center gap-4 rounded-lg bg-accent px-4 py-3 text-accent-foreground">
           <span>充值成功</span>
           <span>
             到账 <Money value={result.total} />
@@ -78,13 +78,13 @@ export function Recharge() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-[20rem_1fr]">
-        <div className="rounded-xl bg-white p-4 shadow-sm">
+        <div className="rounded-xl bg-card p-4 shadow-sm">
           {member ? (
-            <div className="rounded-lg border border-teal-200 bg-teal-50 p-3">
+            <div className="rounded-lg border border-primary bg-accent p-3">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="font-medium">{member.name}</div>
-                  <div className="text-sm text-slate-500">{member.phone}</div>
+                  <div className="text-sm text-muted-foreground">{member.phone}</div>
                   <div className="mt-1 text-sm">
                     当前余额 <Money value={member.balance} className="font-medium" />
                   </div>
@@ -99,9 +99,9 @@ export function Recharge() {
           )}
         </div>
 
-        <div className="space-y-4 rounded-xl bg-white p-4 shadow-sm">
+        <div className="space-y-4 rounded-xl bg-card p-4 shadow-sm">
           <div>
-            <div className="mb-2 text-sm text-slate-600">选择充值档位</div>
+            <div className="mb-2 text-sm text-muted-foreground">选择充值档位</div>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
               {plans.map(p => (
                 <button
@@ -113,19 +113,19 @@ export function Recharge() {
                   }}
                   className={`rounded-xl border px-4 py-4 text-left transition-colors ${
                     planId === p.id
-                      ? 'border-teal-500 bg-teal-50'
-                      : 'border-slate-200 hover:border-teal-300'
+                      ? 'border-primary bg-accent'
+                      : 'border-border hover:border-primary'
                   }`}
                 >
                   <div className="text-lg font-medium">充 ¥{p.pay.toFixed(0)}</div>
                   {p.gift > 0 && <div className="text-sm text-amber-600">送 ¥{p.gift.toFixed(0)}</div>}
-                  <div className="mt-1 text-sm text-slate-500">到账 ¥{p.total.toFixed(2)}</div>
+                  <div className="mt-1 text-sm text-muted-foreground">到账 ¥{p.total.toFixed(2)}</div>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="flex items-end gap-4 border-t border-slate-200 pt-4">
+          <div className="flex items-end gap-4 border-t border-border pt-4">
             <div className="w-40">
               <MoneyInput
                 label="或自定义金额（无赠送）"
@@ -137,7 +137,7 @@ export function Recharge() {
               />
             </div>
             <div>
-              <div className="mb-1 text-sm text-slate-600">支付方式</div>
+              <div className="mb-1 text-sm text-muted-foreground">支付方式</div>
               <div className="flex gap-2">
                 {METHODS.map(m => (
                   <button
@@ -145,7 +145,7 @@ export function Recharge() {
                     type="button"
                     onClick={() => setPayMethod(m)}
                     className={`rounded-lg border px-3 py-1.5 text-sm ${
-                      payMethod === m ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-slate-300'
+                      payMethod === m ? 'border-primary bg-accent text-primary' : 'border-border'
                     }`}
                   >
                     {m}
@@ -157,7 +157,7 @@ export function Recharge() {
           </div>
 
           {member && arrival > 0 && (
-            <div className="rounded-lg bg-slate-50 px-4 py-3">
+            <div className="rounded-lg bg-muted/30 px-4 py-3">
               <div className="flex gap-6 text-sm">
                 <span>
                   实付 <Money value={payAmount} className="font-medium" />
@@ -171,7 +171,7 @@ export function Recharge() {
                   到账 <Money value={arrival} className="font-medium" />
                 </span>
                 <span className="ml-auto">
-                  充值后余额 <Money value={member.balance + arrival} className="font-medium text-teal-700" />
+                  充值后余额 <Money value={member.balance + arrival} className="font-medium text-primary" />
                 </span>
               </div>
             </div>
