@@ -4,9 +4,25 @@
 export function yuanToCents(yuan: number): number {
   if (!Number.isFinite(yuan)) throw new Error('金额不合法')
   if (yuan < 0) throw new Error('金额不能为负')
-  // 直接 yuan*100 会因浮点表示产生 1 分偏差（如 8.165*100 = 816.4999…），
-  // 先 toFixed(4) 消掉表示误差再 round
-  return Math.round(Number((yuan * 100).toFixed(4)))
+  // 使用 Number 的最短十进制表示做整数舍入，避免二进制浮点误差，
+  // 同时不把真实的第五位小数（如 1.2349999）错误截掉。
+  const decimal = yuan.toString()
+  const exponentIndex = decimal.indexOf('e')
+  const mantissa = exponentIndex === -1 ? decimal : decimal.slice(0, exponentIndex)
+  const exponent = exponentIndex === -1 ? 0 : Number(decimal.slice(exponentIndex + 1))
+  const pointIndex = mantissa.indexOf('.')
+  const integerPart = pointIndex === -1 ? mantissa : mantissa.slice(0, pointIndex)
+  const fractionPart = pointIndex === -1 ? '' : mantissa.slice(pointIndex + 1)
+  const digits = BigInt(`${integerPart}${fractionPart}`)
+  const decimalPlaces = fractionPart.length - exponent
+  const scale = decimalPlaces - 2
+
+  if (scale <= 0) return Number(digits * 10n ** BigInt(-scale))
+
+  const divisor = 10n ** BigInt(scale)
+  const quotient = digits / divisor
+  const remainder = digits % divisor
+  return Number(quotient + (remainder * 2n >= divisor ? 1n : 0n))
 }
 
 /** 分转元，用于 API 输出。 */

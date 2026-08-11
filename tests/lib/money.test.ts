@@ -23,7 +23,9 @@ describe('yuanToCents', () => {
 
   test('超过两位小数四舍五入', () => {
     expect(yuanToCents(1.234)).toBe(123)
+    expect(yuanToCents(1.2349999)).toBe(123)
     expect(yuanToCents(1.235)).toBe(124)
+    expect(yuanToCents(1.2350001)).toBe(124)
   })
 
   test('拒绝非法输入', () => {
@@ -40,7 +42,7 @@ describe('centsToYuan', () => {
     expect(centsToYuan(0)).toBe(0)
   })
 
-  test('往返转换无损', () => {
+  test('往返转换按分舍入', () => {
     // JS Math.round(1.005 * 100) is not decimal half-up.
     const cases = [[0.01, 0.01], [0.1, 0.1], [1.005, 1.01], [8.165, 8.17], [168.7, 168.7], [99.99, 99.99], [1000, 1000]] as const
     for (const [yuan, expected] of cases) {
