@@ -15,6 +15,7 @@ export const rechargeRoute = new Elysia({ prefix: '/api/recharges' })
   .post(
     '/',
     ({ db, body, currentUser }) => {
+      if (!currentUser) throw new BizError('UNAUTHORIZED', '请先登录')
       if (body.planId === undefined && body.customAmount === undefined) {
         throw new BizError('INVALID_INPUT', '请选择充值档位或输入充值金额')
       }
@@ -79,6 +80,7 @@ export const rechargeRoute = new Elysia({ prefix: '/api/recharges' })
   .post(
     '/:id/cancel',
     ({ db, params, currentUser }) => {
+      if (!currentUser) throw new BizError('UNAUTHORIZED', '请先登录')
       cancelRecharge(db, params.id, currentUser.sub)
       return ok({ cancelled: true })
     },

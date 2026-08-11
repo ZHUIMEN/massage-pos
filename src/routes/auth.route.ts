@@ -2,6 +2,7 @@
 // 认证接口：登录、取当前用户、改密码。
 import { Elysia, t } from 'elysia'
 import { base, authed, ok } from '@/routes/common'
+import { BizError } from '@/lib/errors'
 import { login, changePassword, getAdminById } from '@/services/admin.service'
 
 export const authRoute = new Elysia({ prefix: '/api/auth' })
@@ -27,10 +28,14 @@ export const authRoute = new Elysia({ prefix: '/api/auth' })
     }
   )
   .use(authed)
-  .get('/me', ({ db, currentUser }) => ok(getAdminById(db, currentUser.sub)))
+  .get('/me', ({ db, currentUser }) => {
+    if (!currentUser) throw new BizError('UNAUTHORIZED', '请先登录')
+    return ok(getAdminById(db, currentUser.sub))
+  })
   .post(
     '/password',
     async ({ body, db, currentUser }) => {
+      if (!currentUser) throw new BizError('UNAUTHORIZED', '请先登录')
       await changePassword(db, currentUser.sub, body.oldPassword, body.newPassword)
       return ok({ changed: true })
     },

@@ -3,6 +3,7 @@ import { Elysia, t } from 'elysia'
 import { authed, adminOnly, ok, toCents, toYuan, pageQuery, dateQuery } from '@/routes/common'
 import { toOrderDto } from '@/routes/dto'
 import { createOrder, cancelOrder, listOrders, getOrderDetail } from '@/services/order.service'
+import { BizError } from '@/lib/errors'
 
 const orderPayMethod = t.Union([
   t.Literal('余额'), t.Literal('现金'), t.Literal('微信'),
@@ -14,6 +15,9 @@ export const orderRoute = new Elysia({ prefix: '/api/orders' })
   .post(
     '/',
     ({ db, body, currentUser }) => {
+      if (!currentUser) {
+        throw new BizError('UNAUTHORIZED', '请先登录')
+      }
       const res = createOrder(
         db,
         {
@@ -80,6 +84,7 @@ export const orderRoute = new Elysia({ prefix: '/api/orders' })
   .post(
     '/:id/cancel',
     ({ db, params, currentUser }) => {
+      if (!currentUser) throw new BizError('UNAUTHORIZED', '请先登录')
       cancelOrder(db, params.id, currentUser.sub)
       return ok({ cancelled: true })
     },

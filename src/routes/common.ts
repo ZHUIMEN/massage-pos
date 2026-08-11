@@ -71,16 +71,28 @@ export const base = new Elysia({ name: 'base' })
     return fail('INTERNAL', '系统繁忙，请重试')
   })
 
-/** 需要登录的路由用它派生 currentUser。 */
+/**
+ * 需要登录的路由用它派生 currentUser。
+ *
+ * token 解析用 derive（as: global），每个请求都会尝试解析但不会 throw。
+ * 未过鉴权的路由拿到 currentUser === null，由具体路由自行处理。
+ * 需要强制鉴权的路由必须 .use(authed)——它的 onBeforeHandle 会在请求进入
+ * 处理器前抛 UNAUTHORIZED。
+ *
+ * 之所以把 throw 移出 derive：derive as:global 会在所有路由（包括 / 等
+ * 公开路由）上运行。之前 derive 里 throw 会让对 / 的静态资源请求也返回 401。
+ */
 export const authed = new Elysia({ name: 'authed' })
   .use(base)
   .derive({ as: 'global' }, async ({ jwt, headers }) => {
     const raw = headers.authorization
     const token = raw?.startsWith('Bearer ') ? raw.slice(7) : null
-    if (!token) throw new BizError('UNAUTHORIZED', '请先登录')
+    if (!token) return { currentUser: null }
     const payload = (await jwt.verify(token)) as unknown as JwtPayload | false
-    if (!payload) throw new BizError('UNAUTHORIZED', '登录状态已失效，请重新登录')
-    return { currentUser: payload }
+    return { currentUser: payload || null }
+  })
+  .onBeforeHandle({ as: 'scoped' }, ({ currentUser }) => {
+    if (!currentUser) throw new BizError('UNAUTHORIZED', '请先登录')
   })
 
 /**

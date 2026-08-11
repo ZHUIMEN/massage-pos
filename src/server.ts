@@ -13,6 +13,7 @@ import { orderRoute } from '@/routes/order.route'
 import { statsRoute } from '@/routes/stats.route'
 import { settingsRoute } from '@/routes/settings.route'
 import { backupRoute, dbFilePath } from '@/routes/backup.route'
+import { embeddedResponse, hasEmbedded } from '@/client/embedded'
 
 const PORT = Number(process.env.PORT ?? 3000)
 // 只绑本机：绑 0.0.0.0 会让同一 WiFi 下任何设备都能打开登录页，
@@ -29,6 +30,7 @@ await seedIfEmpty(db)
 
 const clientDist = join(import.meta.dir, 'client', 'dist')
 
+
 const app = new Elysia()
   .use(authRoute)
   .use(memberRoute)
@@ -40,8 +42,20 @@ const app = new Elysia()
   .use(backupRoute)
 
 // 从磁盘托管前端产物。这条路径用于未编译运行（bun run src/server.ts），
-// 编译成单文件后磁盘上没有这个目录，Task 33 会加上资源内联的分支。
-if (existsSync(clientDist)) {
+// 编译成单文件后磁盘上没有这个目录，此时走内联资源分支。
+// 注意：路由必须在 .listen() 之前注册。
+if (hasEmbedded) {
+  // 编译后的单文件：前端资源已内联进二进制
+  app.get('/*', ({ path, set }) => {
+    if (path.startsWith('/api')) {
+      set.status = 404
+      return { success: false, error: { code: 'NOT_FOUND', message: '接口不存在' } }
+    }
+    // 命中静态资源直接返回，否则回落 index.html 交前端路由
+    return embeddedResponse(path) ?? embeddedResponse('/index.html')!
+  })
+} else if (existsSync(clientDist)) {
+  // 开发模式：从磁盘托管前端产物
   app.use(staticPlugin({ assets: clientDist, prefix: '/', indexHTML: true }))
   // SPA 回落：非 /api 的未匹配路径交给前端路由
   app.get('/*', ({ path, set }) => {

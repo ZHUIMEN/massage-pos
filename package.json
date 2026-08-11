@@ -7,7 +7,7 @@
     "dev:server": "bun --watch src/server.ts",
     "dev:client": "vite",
     "build:client": "vite build",
-    "build": "bun run build:client && bun build ./src/server.ts --compile --minify --target=bun-windows-x64 --outfile ./dist/massage-pos.exe",
+    "build": "bun run build:client && bun run scripts/embed-client.ts && bun build ./src/server.ts --compile --minify --target=bun-windows-x64 --outfile ./dist/massage-pos.exe",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },

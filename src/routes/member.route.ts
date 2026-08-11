@@ -1,6 +1,7 @@
 // src/routes/member.route.ts
 import { Elysia, t } from 'elysia'
 import { authed, adminOnly, ok, toYuan, pageQuery } from '@/routes/common'
+import { BizError } from '@/lib/errors'
 import { toMemberDto, toOrderDto, toRechargeDto, toBalanceLogDto } from '@/routes/dto'
 import {
   createMember, updateMember, deleteMember, getMemberById, listMembers,
@@ -35,8 +36,10 @@ export const memberRoute = new Elysia({ prefix: '/api/members' })
   )
   .post(
     '/',
-    ({ db, body, currentUser }) =>
-      ok(toMemberDto(createMember(db, body, currentUser.sub), getLowBalanceThreshold(db))),
+    ({ db, body, currentUser }) => {
+      if (!currentUser) throw new BizError('UNAUTHORIZED', '请先登录')
+      return ok(toMemberDto(createMember(db, body, currentUser.sub), getLowBalanceThreshold(db)))
+    },
     { body: memberBody }
   )
   .get(

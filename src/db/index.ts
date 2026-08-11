@@ -1,10 +1,10 @@
 // src/db/index.ts
 import { Database } from 'bun:sqlite'
-import schemaSql from './schema.sql' with { type: 'text' }
+import { SCHEMA_SQL } from './schema'
 
 /** 执行建表 DDL。幂等，可重复调用。 */
 export function initSchema(db: Database): void {
-  db.run(schemaSql)
+  db.run(SCHEMA_SQL)
 }
 
 /**
