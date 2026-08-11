@@ -17,12 +17,17 @@ export function yuanToCents(yuan: number): number {
   const decimalPlaces = fractionPart.length - exponent
   const scale = decimalPlaces - 2
 
-  if (scale <= 0) return Number(digits * 10n ** BigInt(-scale))
+  const roundedCents = scale <= 0
+    ? digits * 10n ** BigInt(-scale)
+    : (() => {
+        const divisor = 10n ** BigInt(scale)
+        const quotient = digits / divisor
+        const remainder = digits % divisor
+        return quotient + (remainder * 2n >= divisor ? 1n : 0n)
+      })()
 
-  const divisor = 10n ** BigInt(scale)
-  const quotient = digits / divisor
-  const remainder = digits % divisor
-  return Number(quotient + (remainder * 2n >= divisor ? 1n : 0n))
+  if (roundedCents > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('金额不合法')
+  return Number(roundedCents)
 }
 
 /** 分转元，用于 API 输出。 */

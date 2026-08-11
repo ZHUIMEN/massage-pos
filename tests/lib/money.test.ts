@@ -33,6 +33,12 @@ describe('yuanToCents', () => {
     expect(() => yuanToCents(Infinity)).toThrow('金额不合法')
     expect(() => yuanToCents(-1)).toThrow('金额不能为负')
   })
+
+  test('拒绝超出安全整数范围的金额', () => {
+    expect(() => yuanToCents(90071992547409.92)).toThrow('金额不合法')
+    expect(() => yuanToCents(1e20)).toThrow('金额不合法')
+    expect(() => yuanToCents(Number.MAX_VALUE)).toThrow('金额不合法')
+  })
 })
 
 describe('centsToYuan', () => {
