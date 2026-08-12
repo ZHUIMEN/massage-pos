@@ -51,7 +51,6 @@ function loadConfig(): AppConfig {
 }
 
 const config = loadConfig()
-console.log("🚀 ~ :54 ~ config:", config)
 
 const db = createDb(dbPath)
 setDb(db)
