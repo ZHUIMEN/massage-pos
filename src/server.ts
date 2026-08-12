@@ -1,7 +1,7 @@
 // src/server.ts
 import { Elysia } from 'elysia'
 import { staticPlugin } from '@elysiajs/static'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createDb, setDb } from '@/db'
 import { seedIfEmpty, DEFAULT_ADMIN, DEFAULT_STAFF } from '@/db/seed'
@@ -22,7 +22,34 @@ const PORT = Number(process.env.PORT ?? 3000)
 const HOSTNAME = process.env.HOST ?? '127.0.0.1'
 
 const dbPath = dbFilePath()
-mkdirSync(dirname(dbPath), { recursive: true })
+const dataDir = dirname(dbPath)
+mkdirSync(dataDir, { recursive: true })
+
+// ===== 配置文件：放在 data/ 目录下，与 exe 同级 =====
+interface AppConfig {
+  /** 启动后自动打开浏览器 */
+  autoOpenBrowser: boolean
+  /** 隐藏 Windows 终端黑框 */
+  hideConsole: boolean
+}
+
+const configPath = join(dataDir, 'config.json')
+const DEFAULT_CONFIG: AppConfig = { autoOpenBrowser: true, hideConsole: false }
+
+function loadConfig(): AppConfig {
+  try {
+    if (existsSync(configPath)) {
+      return { ...DEFAULT_CONFIG, ...JSON.parse(readFileSync(configPath, 'utf-8')) }
+    }
+  } catch {}
+  // 首次运行：写出默认配置文件，方便用户修改
+  try {
+    writeFileSync(configPath, JSON.stringify(DEFAULT_CONFIG, null, 2), 'utf-8')
+  } catch {}
+  return DEFAULT_CONFIG
+}
+
+const config = loadConfig()
 
 const db = createDb(dbPath)
 setDb(db)
@@ -84,4 +111,41 @@ if (isFirstRun) {
 }
 console.log('')
 console.log('  关闭此窗口即停止服务，数据已保存在本地')
+if (config.hideConsole) {
+  console.log('  （终端已隐藏，停止服务请用任务管理器结束进程）')
+}
 console.log('')
+
+// ===== 启动后行为：隐藏终端 / 自动打开浏览器 =====
+
+if (config.hideConsole && process.platform === 'win32') {
+  try {
+    const { dlopen } = await import('bun:ffi')
+    const kernel32 = dlopen('kernel32.dll', {
+      GetConsoleWindow: { args: [], returns: 'pointer' },
+    })
+    const user32 = dlopen('user32.dll', {
+      ShowWindow: { args: ['pointer', 'i32'], returns: 'i32' },
+    })
+    const SW_HIDE = 0
+    const hwnd = kernel32.symbols.GetConsoleWindow()
+    if (hwnd !== null) user32.symbols.ShowWindow(hwnd, SW_HIDE)
+  } catch {
+    // 非 Windows 或 DLL 不可用，忽略
+  }
+}
+
+if (config.autoOpenBrowser) {
+  const url = `http://localhost:${PORT}`
+  try {
+    if (process.platform === 'win32') {
+      Bun.spawn(['cmd', '/c', 'start', '', url], { stdio: ['ignore', 'ignore', 'ignore'] })
+    } else if (process.platform === 'darwin') {
+      Bun.spawn(['open', url], { stdio: ['ignore', 'ignore', 'ignore'] })
+    } else {
+      Bun.spawn(['xdg-open', url], { stdio: ['ignore', 'ignore', 'ignore'] })
+    }
+  } catch {
+    // 自动打开失败不影响服务，用户手动访问即可
+  }
+}
