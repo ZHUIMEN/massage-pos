@@ -1,6 +1,6 @@
 // src/client/pages/members/List.tsx
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useDeleteMember, useMembers } from '@/client/api/hooks'
 import { useAuthStore } from '@/client/store/auth'
 import { Button } from '@/client/components/Button'
@@ -22,6 +22,7 @@ export function MemberList() {
   const [deleting, setDeleting] = useState<MemberDto | null>(null)
 
   const isAdmin = useAuthStore(s => s.isAdmin())
+  const navigate = useNavigate()
   const { data, isLoading } = useMembers({
     q: q || undefined,
     lowBalance: lowOnly ? 'true' : undefined,
@@ -114,6 +115,13 @@ export function MemberList() {
                 </td>
                 <td className="px-4 py-3 text-right">{m.consumeCount}</td>
                 <td className="px-4 py-3 text-right">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => navigate(`/recharge?memberId=${m.id}`)}
+                  >
+                    充值
+                  </Button>
                   <Button
                     variant="ghost"
                     size="sm"
