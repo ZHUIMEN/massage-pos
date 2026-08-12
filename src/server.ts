@@ -3,6 +3,7 @@ import { Elysia } from 'elysia'
 import { staticPlugin } from '@elysiajs/static'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { dlopen } from 'bun:ffi'
 import { createDb, setDb } from '@/db'
 import { seedIfEmpty, DEFAULT_ADMIN, DEFAULT_STAFF } from '@/db/seed'
 import { authRoute } from '@/routes/auth.route'
@@ -120,16 +121,23 @@ console.log('')
 
 if (config.hideConsole && process.platform === 'win32') {
   try {
-    const { dlopen } = await import('bun:ffi')
     const kernel32 = dlopen('kernel32.dll', {
       GetConsoleWindow: { args: [], returns: 'pointer' },
     })
     const user32 = dlopen('user32.dll', {
-      ShowWindow: { args: ['pointer', 'i32'], returns: 'i32' },
+      ShowWindowAsync: { args: ['pointer', 'i32'], returns: 'i32' },
     })
     const SW_HIDE = 0
-    const hwnd = kernel32.symbols.GetConsoleWindow()
-    if (hwnd !== null) user32.symbols.ShowWindow(hwnd, SW_HIDE)
+    // 轮询等待控制台窗口句柄就绪（编译后的 exe 启动时窗口可能还没创建）
+    for (let i = 0; i < 50; i++) {
+      const hwnd = kernel32.symbols.GetConsoleWindow()
+      if (hwnd !== null && Number(hwnd) !== 0) {
+        user32.symbols.ShowWindowAsync(hwnd, SW_HIDE)
+        break
+      }
+      // 阻塞等待 20ms
+      await new Promise((r) => setTimeout(r, 20))
+    }
   } catch {
     // 非 Windows 或 DLL 不可用，忽略
   }
