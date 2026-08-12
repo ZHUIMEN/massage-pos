@@ -51,6 +51,7 @@ function loadConfig(): AppConfig {
 }
 
 const config = loadConfig()
+console.log("🚀 ~ :54 ~ config:", config)
 
 const db = createDb(dbPath)
 setDb(db)
@@ -121,23 +122,13 @@ console.log('')
 
 if (config.hideConsole && process.platform === 'win32') {
   try {
+    // FreeConsole 让进程脱离控制台，如果是唯一使用该控制台的进程，
+    // 控制台窗口（conhost.exe 创建的黑框）会自动关闭。
+    // 比 ShowWindow(SW_HIDE) 可靠——后者对 conhost 管理的窗口经常无效。
     const kernel32 = dlopen('kernel32.dll', {
-      GetConsoleWindow: { args: [], returns: 'pointer' },
+      FreeConsole: { args: [], returns: 'i32' },
     })
-    const user32 = dlopen('user32.dll', {
-      ShowWindowAsync: { args: ['pointer', 'i32'], returns: 'i32' },
-    })
-    const SW_HIDE = 0
-    // 轮询等待控制台窗口句柄就绪（编译后的 exe 启动时窗口可能还没创建）
-    for (let i = 0; i < 50; i++) {
-      const hwnd = kernel32.symbols.GetConsoleWindow()
-      if (hwnd !== null && Number(hwnd) !== 0) {
-        user32.symbols.ShowWindowAsync(hwnd, SW_HIDE)
-        break
-      }
-      // 阻塞等待 20ms
-      await new Promise((r) => setTimeout(r, 20))
-    }
+    kernel32.symbols.FreeConsole()
   } catch {
     // 非 Windows 或 DLL 不可用，忽略
   }
