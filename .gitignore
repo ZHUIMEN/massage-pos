@@ -29,3 +29,12 @@ coverage
 
 *.tsbuildinfo
 deploy/deploy.config.mjs
+node_modules/
+dist/
+data/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+src/client/dist/
+src/client/embedded.ts
