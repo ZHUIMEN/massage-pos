@@ -23,6 +23,7 @@ export function Recharge() {
   const [payMethod, setPayMethod] = useState<RechargePayMethod>('现金')
   const [remark, setRemark] = useState('')
   const [result, setResult] = useState<{ total: number; balanceAfter: number } | null>(null)
+  const [presetConsumed, setPresetConsumed] = useState(false)
 
   const { data: plans = [] } = useRechargePlans()
   // 从收银台带 memberId 跳过来时自动选中该会员
@@ -31,8 +32,11 @@ export function Recharge() {
   const toast = useToast()
 
   useEffect(() => {
-    if (preset && !member) setMember(preset)
-  }, [preset, member])
+    if (preset && !member && !presetConsumed) {
+      setMember(preset)
+      setPresetConsumed(true)
+    }
+  }, [preset, member, presetConsumed])
 
   const plan = plans.find(p => p.id === planId) ?? null
   const payAmount = plan ? plan.pay : custom
