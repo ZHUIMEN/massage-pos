@@ -36,6 +36,23 @@ export interface Paged<T> {
   pageSize: number
 }
 
+export interface AdminDto {
+  id: number
+  username: string
+  displayName: string
+  role: Role
+  status: number
+  mustChangePassword: boolean
+  createdAt: number
+}
+
+export interface SaveAdminReq {
+  username: string
+  displayName: string
+  role?: Role
+  password?: string
+}
+
 export interface MemberDto {
   id: number
   cardNo: string

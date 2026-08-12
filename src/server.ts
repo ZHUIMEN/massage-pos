@@ -4,8 +4,9 @@ import { staticPlugin } from '@elysiajs/static'
 import { existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createDb, setDb } from '@/db'
-import { seedIfEmpty, DEFAULT_ADMIN } from '@/db/seed'
+import { seedIfEmpty, DEFAULT_ADMIN, DEFAULT_STAFF } from '@/db/seed'
 import { authRoute } from '@/routes/auth.route'
+import { adminRoute } from '@/routes/admin.route'
 import { memberRoute } from '@/routes/member.route'
 import { serviceRoute } from '@/routes/service.route'
 import { rechargeRoute } from '@/routes/recharge.route'
@@ -33,6 +34,7 @@ const clientDist = join(import.meta.dir, 'client', 'dist')
 
 const app = new Elysia()
   .use(authRoute)
+  .use(adminRoute)
   .use(memberRoute)
   .use(serviceRoute)
   .use(rechargeRoute)
@@ -75,7 +77,9 @@ console.log(`  访问地址：http://localhost:${PORT}`)
 console.log(`  数据文件：${dbPath}`)
 if (isFirstRun) {
   console.log('')
-  console.log(`  首次运行，默认账号：${DEFAULT_ADMIN.username} / ${DEFAULT_ADMIN.password}`)
+  console.log(`  首次运行，默认账号：`)
+  console.log(`    店长 ${DEFAULT_ADMIN.username} / ${DEFAULT_ADMIN.password}`)
+  console.log(`    前台 ${DEFAULT_STAFF.username} / ${DEFAULT_STAFF.password}`)
   console.log('  登录后会要求立即修改密码')
 }
 console.log('')

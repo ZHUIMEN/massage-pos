@@ -5,6 +5,7 @@ import type {
   LoginResp, MemberDto, MemberDetailDto, Paged, ServiceDto, RechargePlanDto,
   RechargeDto, OrderDto, BalanceLogDto, TodayStatsDto, ServiceRankDto, SettingsDto,
   CreateRechargeReq, CreateRechargeResp, CreateOrderReq, CreateOrderResp, SaveMemberReq,
+  AdminDto,
 } from '@/shared/types'
 
 export const qk = {
@@ -19,6 +20,7 @@ export const qk = {
   statsToday: ['stats', 'today'] as const,
   statsServices: (p: Record<string, unknown>) => ['stats', 'services', p] as const,
   settings: ['settings'] as const,
+  admins: ['admins'] as const,
 }
 
 /** enabled=false 时不发请求，用于搜索框未输入时避免无意义查询。 */
@@ -186,5 +188,53 @@ export const useSaveSettings = () => {
       qc.invalidateQueries({ queryKey: qk.settings })
       qc.invalidateQueries({ queryKey: ['members'] })
     },
+  })
+}
+
+// ===== 账号管理 =====
+
+export const useAdmins = () =>
+  useQuery({ queryKey: qk.admins, queryFn: () => api.get<AdminDto[]>('/api/admins') })
+
+export const useCreateAdmin = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { username: string; displayName: string; role?: string; password: string }) =>
+      api.post<AdminDto>('/api/admins', body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.admins }),
+  })
+}
+
+export const useUpdateAdmin = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { id: number; displayName?: string; role?: string; password?: string }) =>
+      api.put<AdminDto>(`/api/admins/${body.id}`, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.admins }),
+  })
+}
+
+export const useToggleAdminStatus = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api.patch<AdminDto>(`/api/admins/${id}/status`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.admins }),
+  })
+}
+
+export const useResetAdminPassword = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { id: number; password: string }) =>
+      api.patch<{ reset: boolean }>(`/api/admins/${body.id}/password`, { password: body.password }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.admins }),
+  })
+}
+
+export const useDeleteAdmin = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api.del<{ deleted: boolean }>(`/api/admins/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.admins }),
   })
 }

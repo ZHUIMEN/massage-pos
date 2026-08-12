@@ -2,6 +2,7 @@
 import type { Database } from 'bun:sqlite'
 
 export const DEFAULT_ADMIN = { username: 'admin', password: 'admin123' } as const
+export const DEFAULT_STAFF = { username: 'staff', password: 'staff123' } as const
 
 /** 密码哈希。bcrypt cost 10，单机场景下约 50-80ms，够安全也不卡。 */
 export function hashPassword(plain: string): Promise<string> {
@@ -17,12 +18,18 @@ export async function seedIfEmpty(db: Database): Promise<void> {
   if (c > 0) return
 
   const hash = await hashPassword(DEFAULT_ADMIN.password)
+  const staffHash = await hashPassword(DEFAULT_STAFF.password)
 
   db.transaction(() => {
     db.run(
       `INSERT INTO admins (username, password_hash, display_name, role, must_change_password)
        VALUES (?, ?, ?, 'admin', 1)`,
       [DEFAULT_ADMIN.username, hash, '店长']
+    )
+    db.run(
+      `INSERT INTO admins (username, password_hash, display_name, role, must_change_password)
+       VALUES (?, ?, ?, 'staff', 1)`,
+      [DEFAULT_STAFF.username, staffHash, '前台']
     )
 
     const insertService = db.prepare(

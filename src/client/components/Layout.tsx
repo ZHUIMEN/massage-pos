@@ -10,6 +10,7 @@ const NAV = [
   { to: '/records/orders', label: '消费记录' },
   { to: '/records/recharges', label: '充值记录' },
   { to: '/services', label: '项目管理', adminOnly: true },
+  { to: '/admins', label: '账号管理', adminOnly: true },
   { to: '/stats', label: '统计' },
   { to: '/settings', label: '设置', adminOnly: true },
 ]

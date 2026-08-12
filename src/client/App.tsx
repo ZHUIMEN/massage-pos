@@ -10,6 +10,7 @@ import { MemberDetail } from '@/client/pages/members/Detail'
 import { OrderRecords } from '@/client/pages/records/Orders'
 import { RechargeRecords } from '@/client/pages/records/Recharges'
 import { Services } from '@/client/pages/Services'
+import { Admins } from '@/client/pages/Admins'
 import { Stats } from '@/client/pages/Stats'
 import { Settings } from '@/client/pages/Settings'
 
@@ -42,6 +43,7 @@ export function App() {
         <Route path="/records/orders" element={<OrderRecords />} />
         <Route path="/records/recharges" element={<RechargeRecords />} />
         <Route path="/services" element={<Services />} />
+        <Route path="/admins" element={<Admins />} />
         <Route path="/stats" element={<Stats />} />
         <Route path="/settings" element={<Settings />} />
       </Route>

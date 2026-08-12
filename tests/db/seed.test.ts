@@ -74,7 +74,7 @@ describe('seedIfEmpty', () => {
     await seedIfEmpty(db)
     db.run(`UPDATE services SET price_cents = 9999 WHERE name = '足疗'`)
     await seedIfEmpty(db)
-    expect(db.query<{ c: number }, []>(`SELECT COUNT(*) c FROM admins`).get()?.c).toBe(1)
+    expect(db.query<{ c: number }, []>(`SELECT COUNT(*) c FROM admins`).get()?.c).toBe(2)
     expect(db.query<{ c: number }, []>(`SELECT COUNT(*) c FROM services`).get()?.c).toBe(3)
     // 二次 seed 不覆盖已改的数据
     expect(
